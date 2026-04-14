@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Transport Carbon Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0b1c14;
+    --panel:    #112218;
+    --card:     #162d20;
+    --accent:   #2dc653;
+    --accent2:  #a8e6cf;
+    --white:    #f2faf5;
+    --muted:    #6ea882;
+    --red:      #e84a5f;
+    --orange:   #f5a623;
+    --blue:     #5b8dee;
+    --gold:     #f5c842;
+    --border:   #1e4530;
+    --mono:     'DM Mono', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow-x: hidden;
+  }
+
+  /* Animated background dots */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle, #2dc65315 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    display: flex;
+    gap: 28px;
+    max-width: 960px;
+    width: 100%;
+    position: relative;
+    z-index: 1;
+    align-items: flex-start;
+  }
+
+  /* ── LEFT: CALCULATOR PANEL ── */
+  .calc-panel {
+    flex: 0 0 360px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px #00000060, 0 0 0 1px #2dc65320;
+  }
+
+  .panel-header {
+    background: linear-gradient(135deg, #0f5132 0%, #1a6b4a 100%);
+    padding: 28px 28px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .panel-header::after {
+    content: '';
+    position: absolute;
+    right: -30px; top: -30px;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, #2dc65330, transparent 70%);
+    border-radius: 50%;
+  }
+
+  .header-icon {
+    font-size: 36px;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .header-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.2;
+    letter-spacing: -0.3px;
+  }
+  .header-sub {
+    margin-top: 6px;
+    font-size: 12.5px;
+    color: var(--accent2);
+    font-weight: 400;
+  }
+
+  .panel-body {
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Input group */
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+  .input-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 16px;
+    pointer-events: none;
+  }
+
+  input[type="number"], select {
+    width: 100%;
+    padding: 13px 14px 13px 42px;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    color: var(--white);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  input[type="number"]:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px #2dc65320;
+  }
+  input[type="number"]::placeholder { color: #4a7a5a; }
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .select-arrow {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 12px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  select option { background: #162d20; }
+
+  /* Unit toggle */
+  .unit-toggle {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .unit-btn {
+    flex: 1;
+    padding: 6px;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .unit-btn.active {
+    background: #1a6b4a;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Calculate button */
+  .calc-btn {
+    width: 100%;
+    padding: 15px;
+    background: var(--accent);
+    border: none;
+    border-radius: 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0b1c14;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    letter-spacing: 0.3px;
+    position: relative;
+    overflow: hidden;
+  }
+  .calc-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0);
+    transition: background 0.2s;
+  }
+  .calc-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px #2dc65340; }
+  .calc-btn:hover::before { background: rgba(255,255,255,0.08); }
+  .calc-btn:active { transform: translateY(0); }
+
+  /* Result section */
+  .result-section {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    animation: fadeUp 0.4s ease;
+  }
+  .result-section.show { display: flex; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-main {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .result-num {
+    font-size: 42px;
+    font-weight: 700;
+    font-family: var(--mono);
+    line-height: 1;
+    transition: color 0.3s;
+  }
+  .result-unit {
+    font-size: 14px;
+    color: var(--muted);
+    padding-bottom: 6px;
+    font-family: var(--mono);
+  }
+
+  .result-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+
+  .level-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    align-self: flex-start;
+  }
+
+  .suggestion-box {
+    background: #0b2d1a;
+    border: 1.5px solid #1a4a2a;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .suggestion-icon { font-size: 18px; flex-shrink: 0; }
+  .suggestion-text { font-size: 12.5px; color: var(--accent2); line-height: 1.5; }
+  .suggestion-text strong { color: var(--accent); }
+
+  /* ── RIGHT: INFO PANEL ── */
+  .info-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .info-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px 24px;
+    box-shadow: 0 8px 32px #00000030;
+  }
+
+  .info-card h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* Mode bars */
+  .mode-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .mode-bar-row:last-child { margin-bottom: 0; }
+  .mode-name {
+    width: 110px;
+    font-size: 12px;
+    color: var(--white);
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+  .mode-bar-wrap { flex: 1; background: var(--card); border-radius: 4px; height: 8px; overflow: hidden; }
+  .mode-bar { height: 100%; border-radius: 4px; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+  .mode-val {
+    width: 65px;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--muted);
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Tip cards */
+  .tips-grid { display: flex; flex-direction: column; gap: 10px; }
+  .tip-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    background: var(--card);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .tip-icon { font-size: 20px; flex-shrink: 0; }
+  .tip-text { font-size: 12px; color: var(--accent2); line-height: 1.5; }
+  .tip-text strong { color: var(--white); font-size: 12.5px; display: block; margin-bottom: 2px; }
+
+  /* Java badge */
+  .java-badge {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .java-logo {
+    font-size: 28px;
+    background: linear-gradient(135deg, var(--blue), #3a7bd5);
+    border-radius: 8px;
+    width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-weight: 900;
+    color: white;
+    font-family: var(--mono);
+    font-size: 16px;
+  }
+  .java-info { flex: 1; }
+  .java-info strong { font-size: 13px; color: var(--white); display: block; }
+  .java-info span { font-size: 11px; color: var(--muted); }
+  .java-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .pill {
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    color: var(--accent2);
+    font-family: var(--mono);
+  }
+
+  /* Error shake */
+  @keyframes shake {
+    0%,100%{ transform:translateX(0) }
+    20%{ transform:translateX(-8px) }
+    40%{ transform:translateX(8px) }
+    60%{ transform:translateX(-5px) }
+    80%{ transform:translateX(5px) }
+  }
+  .shake { animation: shake 0.4s ease; }
+
+  /* highlight bar on active mode */
+  .mode-bar-row.highlight .mode-name { color: var(--accent); }
+
+  @media (max-width: 720px) {
+    .wrapper { flex-direction: column; }
+    .calc-panel { flex: none; width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- ── CALCULATOR ── -->
+  <div class="calc-panel">
+    <div class="panel-header">
+      <span class="header-icon">🌿</span>
+      <div class="header-title">Transport Carbon<br>Calculator</div>
+      <div class="header-sub">OOP Java Project &nbsp;·&nbsp; Measure your travel footprint</div>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- Distance -->
+      <div class="field-group">
+        <label>Distance Travelled</label>
+        <div class="input-wrap">
+          <span class="input-icon">📏</span>
+          <input type="number" id="distanceInput" placeholder="e.g. 25" min="0" step="any" />
+        </div>
+        <div class="unit-toggle">
+          <button class="unit-btn active" onclick="setUnit('km', this)">km</button>
+          <button class="unit-btn" onclick="setUnit('miles', this)">miles</button>
+        </div>
+      </div>
+
+      <!-- Transport Mode -->
+      <div class="field-group">
+        <label>Transport Mode</label>
+        <div class="input-wrap">
+          <span class="input-icon">🚗</span>
+          <select id="modeSelect">
+            <option value="">— Select a mode —</option>
+            <option value="airplane">✈️  Airplane</option>
+            <option value="car_petrol">🚗  Car (Petrol)</option>
+            <option value="car_diesel">🚗  Car (Diesel)</option>
+            <option value="motorcycle">🏍️  Motorcycle</option>
+            <option value="bus">🚌  Bus</option>
+            <option value="metro">🚇  Metro / Subway</option>
+            <option value="train">🚆  Train</option>
+            <option value="bicycle">🚲  Bicycle</option>
+          </select>
+          <span class="select-arrow">▼</span>
+        </div>
+      </div>
+
+      <!-- Button -->
+      <button class="calc-btn" onclick="calculate()">
+        <span>⚡</span>
+        <span>Calculate Emissions</span>
+      </button>
+
+      <!-- Result -->
+      <div class="result-section" id="resultBox">
+        <div class="result-label">Estimated CO₂ Emission</div>
+        <div class="result-main">
+          <div class="result-num" id="resultNum">0</div>
+          <div class="result-unit" id="resultUnit">g CO₂</div>
+        </div>
+        <div id="levelBadge" class="level-badge"></div>
+        <div class="suggestion-box" id="suggestionBox">
+          <div class="suggestion-icon">🌱</div>
+          <div class="suggestion-text" id="suggestionText"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── INFO PANEL ── -->
+  <div class="info-panel">
+
+    <!-- Emission comparison bars -->
+    <div class="info-card">
+      <h3>Emission Factors per km</h3>
+      <div id="modeBars">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- Green tips -->
+    <div class="info-card">
+      <h3>Green Travel Tips</h3>
+      <div class="tips-grid">
+        <div class="tip-item">
+          <div class="tip-icon">🚆</div>
+          <div class="tip-text">
+            <strong>Train beats car by 4×</strong>
+            A 100 km train trip emits ~4,100 g vs. 19,200 g for petrol car.
+          </div>
+        </div>
+        <div class="tip-item">
+          <div class="tip-icon">🚌</div>
+          <div class="tip-text">
+            <strong>Bus = less than half of car</strong>
+            Switching to bus for your commute halves your transport footprint.
+          </div>
+        </div>
+        <div class="tip-item">
+          <div class="tip-icon">🚲</div>
+          <div class="tip-text">
+            <strong>Zero emissions, 100% health</strong>
+            Bicycle is the only truly zero-emission mode — and great exercise too!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Java OOP badge -->
+    <div class="java-badge">
+      <div class="java-logo">☕</div>
+      <div class="java-info">
+        <strong>Java OOP Implementation</strong>
+        <span>javax.swing · JFrame · JComboBox · ActionListener</span>
+        <div class="java-pills">
+          <span class="pill">Enum</span>
+          <span class="pill">Encapsulation</span>
+          <span class="pill">MVC</span>
+          <span class="pill">Single Responsibility</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── EMISSION FACTORS (gCO₂/km) ──────────────────────────────────────────
+const MODES = {
+  airplane:    { label: "Airplane",     factor: 255, icon: "✈️",  color: "#e84a5f" },
+  car_petrol:  { label: "Car (Petrol)", factor: 192, icon: "🚗",  color: "#f5793a" },
+  car_diesel:  { label: "Car (Diesel)", factor: 171, icon: "🚗",  color: "#f5a623" },
+  motorcycle:  { label: "Motorcycle",   factor: 114, icon: "🏍️", color: "#f5c842" },
+  bus:         { label: "Bus",          factor: 89,  icon: "🚌",  color: "#a3e635" },
+  metro:       { label: "Metro",        factor: 58,  icon: "🚇",  color: "#5b8dee" },
+  train:       { label: "Train",        factor: 41,  icon: "🚆",  color: "#2dc653" },
+  bicycle:     { label: "Bicycle",      factor: 0,   icon: "🚲",  color: "#00e5a0" },
+};
+
+const MAX_FACTOR = 255;
+let currentUnit = 'km';
+
+// Build mode bars
+function buildBars(highlightKey) {
+  const container = document.getElementById('modeBars');
+  container.innerHTML = '';
+  Object.entries(MODES).forEach(([key, m]) => {
+    const pct = MAX_FACTOR > 0 ? (m.factor / MAX_FACTOR * 100) : 0;
+    const isHL = key === highlightKey;
+    const row = document.createElement('div');
+    row.className = 'mode-bar-row' + (isHL ? ' highlight' : '');
+    row.innerHTML = `
+      <div class="mode-name">${m.icon} ${m.label}</div>
+      <div class="mode-bar-wrap">
+        <div class="mode-bar" style="width:${pct}%; background:${m.color};"></div>
+      </div>
+      <div class="mode-val">${m.factor} g</div>
+    `;
+    container.appendChild(row);
+  });
+}
+buildBars(null);
+
+function setUnit(unit, btn) {
+  currentUnit = unit;
+  document.querySelectorAll('.unit-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function getLevelBadge(grams) {
+  if (grams === 0)     return { text: "✅ Zero Emission",  bg: "#0b2d1a", color: "#2dc653", border: "#2dc653" };
+  if (grams < 5000)   return { text: "🟢 Low Emission",   bg: "#0b2d1a", color: "#2dc653", border: "#2dc653" };
+  if (grams < 12000)  return { text: "🟡 Moderate",       bg: "#2d2300", color: "#f5c842", border: "#f5c842" };
+  if (grams < 20000)  return { text: "🟠 High Emission",  bg: "#2d1500", color: "#f5a623", border: "#f5a623" };
+  return                     { text: "🔴 Very High",      bg: "#2d0b11", color: "#e84a5f", border: "#e84a5f" };
+}
+
+function getSuggestion(modeKey, grams) {
+  const suggestions = {
+    airplane:   "✈️ Consider <strong>train</strong> for distances under 500 km — it emits up to 10× less CO₂ and is often just as fast.",
+    car_petrol: "🚗 Switching to <strong>train</strong> saves ~15 kg CO₂ per 100 km. Or try <strong>bus</strong> for short hops!",
+    car_diesel: "🚗 Try <strong>carpooling</strong> to halve emissions instantly, or switch to <strong>train</strong> for longer routes.",
+    motorcycle: "🏍️ For city travel, consider <strong>bus or metro</strong> — lower emissions and no parking worries.",
+    bus:        "🚌 Already a great choice! For even less impact, try <strong>train or metro</strong> where available.",
+    metro:      "🚇 Metro is eco-friendly! For very short trips, consider <strong>cycling</strong> — zero emissions!",
+    train:      "🚆 Excellent choice! Train is one of the greenest modes. For local trips, try <strong>cycling</strong>.",
+    bicycle:    "🚲 Perfect! Zero emissions and great for health. You're already making the best choice! 🎉",
+  };
+  return suggestions[modeKey] || "Choose train or bicycle for the lowest environmental impact.";
+}
+
+function calculate() {
+  const input = document.getElementById('distanceInput');
+  const modeKey = document.getElementById('modeSelect').value;
+  const raw = parseFloat(input.value);
+
+  // Validate
+  if (!raw || raw <= 0 || !modeKey) {
+    const panel = document.querySelector('.calc-panel');
+    panel.classList.remove('shake');
+    void panel.offsetWidth;
+    panel.classList.add('shake');
+    panel.addEventListener('animationend', () => panel.classList.remove('shake'), { once: true });
+    return;
+  }
+
+  const distKm = currentUnit === 'miles' ? raw * 1.60934 : raw;
+  const mode = MODES[modeKey];
+  const gramsTotal = distKm * mode.factor;
+
+  // Format display
+  let displayVal, displayUnit;
+  if (gramsTotal >= 1000) {
+    displayVal = (gramsTotal / 1000).toFixed(2);
+    displayUnit = "kg CO₂";
+  } else {
+    displayVal = gramsTotal.toFixed(0);
+    displayUnit = "g CO₂";
+  }
+
+  const badge = getLevelBadge(gramsTotal);
+
+  // Update result
+  document.getElementById('resultNum').textContent = displayVal;
+  document.getElementById('resultNum').style.color = badge.color;
+  document.getElementById('resultUnit').textContent = displayUnit;
+
+  const b = document.getElementById('levelBadge');
+  b.textContent = badge.text;
+  b.style.background = badge.bg;
+  b.style.color = badge.color;
+  b.style.border = `1.5px solid ${badge.border}`;
+
+  document.getElementById('suggestionText').innerHTML = getSuggestion(modeKey, gramsTotal);
+
+  // Show
+  const box = document.getElementById('resultBox');
+  box.classList.remove('show');
+  void box.offsetWidth;
+  box.classList.add('show');
+
+  // Rebuild bars with highlight
+  buildBars(modeKey);
+}
+
+// Allow Enter key
+document.getElementById('distanceInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') calculate();
+});
+</script>
+</body>
+</html>
